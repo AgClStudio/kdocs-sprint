@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "watch_mode": "table",
+  "onebot_url": "ws://127.0.0.1:3001",
+  "onebot_token": "",
+  "onebot_group_ids": [],
+  "doc_url": "",
+  "edge_path": "",
+  "doc_load_timeout": 30.0,
+  "header_anchor": "姓名",
+  "table_region": null,
+  "row_height": null,
+  "max_rows": 80,
+  "columns": [
+    {
+      "header": "姓名",
+      "field": "name"
+    },
+    {
+      "header": "志愿者编号",
+      "field": "sid"
+    },
+    {
+      "header": "联系方式",
+      "field": "phone"
+    },
+    {
+      "header": "QQ号",
+      "field": "qq"
+    }
+  ],
+  "header_aliases": {
+    "姓名": [
+      "名字",
+      "学生姓名"
+    ],
+    "志愿者编号": [
+      "学号",
+      "编号"
+    ],
+    "联系方式": [
+      "手机号",
+      "电话"
+    ],
+    "QQ号": [
+      "联系qq"
+    ]
+  },
+  "slot_column_candidates": [
+    "活动时间",
+    "日期",
+    "时段",
+    "岗位",
+    "时间"
+  ],
+  "inherit_group_column": true,
+  "skip_leader_rows": true,
+  "serial_column_keyword": "序号",
+  "leading_apostrophe": false,
+  "read_mode": "auto",
+  "ocr_scale": 2.0,
+  "typing_cps": 5.0,
+  "pause_between_people": [
+    0.6,
+    1.6
+  ],
+  "verify_after_fill": true,
+  "strict_slot": true,
+  "dry_run": false,
+  "debug_dir": "debug",
+  "people": [
+    {
+      "name": "张三",
+      "sid": "130121001121643318",
+      "phone": "13800000001",
+      "qq": "3136772204",
+      "slot": "12月7日",
+      "note": "示例，改成你自己的；slot 填表里合并单元格那两个字",
+      "enabled": true
+    }
+  ],
+  "paste_row": true
+}

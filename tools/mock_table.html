@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>附校伴学志愿者报名表（模拟）</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px 20px;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #fff; color: #1f2328; user-select: none;
+  }
+  .title {
+    background: #cfe0f7; text-align: center; font-size: 21px; font-weight: 700;
+    letter-spacing: 1px; padding: 6px 0; border: 1px solid #b6ccea;
+  }
+  .note {
+    background: #fff6b0; font-size: 12px; color: #8a6d00;
+    padding: 5px 10px; border: 1px solid #e8d98a; border-top: 0;
+  }
+  table { border-collapse: collapse; margin-top: 8px; font-size: 13px; width: 100%; }
+  td, th {
+    border: 1px solid #9aa4b2; height: 26px; padding: 0 5px;
+    white-space: nowrap; overflow: hidden;
+  }
+  th { background: #eef1f5; font-weight: 600; text-align: center; }
+  td.no { text-align: center; color: #333; width: 46px; }
+  td.label { text-align: center; background: #fbfcfe; vertical-align: middle; }
+  td.edit { cursor: cell; }
+  td.sel, th.sel { outline: 2px solid #1677ff; outline-offset: -2px; background: #e8f3ff; }
+  td.boss { background: #fff59d; }
+  #sink {
+    position: fixed; left: 0; top: 0; width: 2px; height: 2px;
+    opacity: 0; border: 0; padding: 0; resize: none;
+  }
+  .hint { font-size: 12px; color: #8a8f99; margin-top: 6px; }
+  .namebar { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  #namebox {
+    width: 90px; height: 24px; font-size: 13px; padding: 0 6px;
+    border: 1px solid #9aa4b2; background: #fff; color: #1f2328;
+  }
+  .fx { font-size: 12px; color: #8a8f99; }
+</style>
+</head>
+<body>
+  <div class="title">附校伴学志愿者</div>
+  <div class="note">
+    注：标黄的位置为当天的负责人，请报名负责人的同学明确能够岗位职责以及活动完整流程后再报名。
+    —— 本页是自动化自测用的模拟表，不是真实文档
+  </div>
+  <div class="namebar">
+    <input id="namebox" value="A1" autocomplete="off" spellcheck="false">
+    <span class="fx">fx</span>
+  </div>
+  <table id="sheet"></table>
+  <div class="hint" id="hint"></div>
+  <textarea id="sink" autocomplete="off"></textarea>
+
+<script>
+// 两种表结构：?schema=day（活动时间）/ ?schema=role（岗位）
+const SCHEMA = (new URLSearchParams(location.search).get("schema") === "role") ? "role" : "day";
+
+const DAYS = ["12月7日", "12月8日", "12月9日", "12月10日", "12月11日"];
+const PRE_DAY = { "12月7日": 3, "12月8日": 2, "12月9日": 4, "12月10日": 2, "12月11日": 8 };
+const PRE_ROLE = { "主讲志愿者": 1, "助教志愿者": 3 };
+
+// 全是假名字，别换成真实姓名（这个文件会发到 GitHub 上）
+const NAMES = ["张三", "李四", "王五", "赵六", "钱七", "孙八", "周九", "吴十",
+               "郑一", "王二", "冯三", "陈四", "褚五", "卫六", "蒋七", "沈八",
+               "韩九", "杨十", "朱一", "秦二", "尤三", "许四", "何五", "吕六",
+               "施七", "张八", "孔九", "曹十", "严一", "华二", "金三", "魏四"];
+
+function person(i) {
+  return {
+    name: NAMES[i % NAMES.length],
+    sid: "3501210011" + String(10000000 + i * 137).slice(-8),
+    phone: "138" + String(10000000 + i * 97).slice(-8),
+    qq: "100" + String(100000 + i * 913).slice(-6),
+  };
+}
+
+function buildRows() {
+  const rows = [];
+  let seed = 0;
+  if (SCHEMA === "day") {
+    for (const d of DAYS) {
+      const filled = PRE_DAY[d] || 0;
+      for (let i = 1; i <= 8; i++) {
+        rows.push(Object.assign({ label: d, no: i, boss: i === 1 },
+          i <= filled ? person(seed++) : {}));
+      }
+    }
+  } else {
+    rows.push(Object.assign({ label: "主讲志愿者", no: 1, boss: true },
+      PRE_ROLE["主讲志愿者"] ? person(seed++) : {}));
+    for (let i = 2; i <= 10; i++) {
+      rows.push(Object.assign({ label: "助教志愿者", no: i },
+        (i - 1) <= PRE_ROLE["助教志愿者"] ? person(seed++) : {}));
+    }
+  }
+  return rows;
+}
+
+const ROWS = buildRows();          // 数据源：输入时会同步更新
+const ORDER = SCHEMA === "day"
+  ? ["label", "no", "name", "sid", "phone", "qq"]
+  : ["no", "label", "name", "sid", "phone", "qq"];
+const HEADS = { label: SCHEMA === "day" ? "活动时间" : "岗位", no: "序号", name: "姓名",
+                sid: "志愿者编号", phone: "联系方式", qq: "QQ号" };
+const WIDTH = { label: 88, no: 46, name: 84, sid: 190, phone: 118, qq: 108 };
+const NCOL = ORDER.length;
+
+const sheet = document.getElementById("sheet");
+const sink = document.getElementById("sink");
+const namebox = document.getElementById("namebox");
+document.getElementById("hint").textContent =
+  "schema=" + SCHEMA + " · 点单元格选中，方向键导航，直接打字替换 · Ctrl+A / Ctrl+C 复制成 TSV";
+
+// owner[(r,c)] = 该位置属于哪个 <td>/<th>（合并单元格会把多个位置指回同一个元素）
+const owner = [];
+const grid = [];        // 所有可选中的单元格，按插入顺序
+let active = null;
+let fresh = true;
+
+function setOwner(r, c, el) {
+  (owner[r] = owner[r] || [])[c] = el;
+}
+
+// ---------- 表头 ----------
+const thead = document.createElement("thead");
+const htr = document.createElement("tr");
+ORDER.forEach((key, c) => {
+  const th = document.createElement("th");
+  th.textContent = HEADS[key];
+  th.style.width = WIDTH[key] + "px";
+  th.dataset.key = key;
+  htr.appendChild(th);
+  setOwner(0, c, th);
+  th.addEventListener("mousedown", (e) => { e.preventDefault(); select(th, 0, c); });
+  grid.push(th);
+});
+thead.appendChild(htr);
+sheet.appendChild(thead);
+
+// ---------- 表体 ----------
+const tbody = document.createElement("tbody");
+let r = 0;
+while (r < ROWS.length) {
+  let j = r;
+  while (j < ROWS.length && ROWS[j].label === ROWS[r].label) j++;
+  const span = j - r;
+  for (let k = r; k < j; k++) {
+    const row = ROWS[k];
+    const tr = document.createElement("tr");
+    const trIndex = 1 + k;          // 第 0 行是表头
+    for (let c = 0; c < NCOL; c++) {
+      const key = ORDER[c];
+      const td = document.createElement("td");
+      if (key === "label") {
+        if (k !== r) continue;       // 合并单元格只在第一行出现
+        td.rowSpan = span;
+        td.className = "cell label";
+        td.textContent = row.label;
+        for (let s = 0; s < span; s++) setOwner(trIndex + s, c, td);
+      } else if (key === "no") {
+        td.className = "no";
+        td.textContent = row.no;
+        setOwner(trIndex, c, td);
+      } else {
+        td.className = "cell edit" + (row.boss ? " boss" : "");
+        td.textContent = row[key] || "";
+        td.dataset.row = k;
+        td.dataset.key = key;
+        setOwner(trIndex, c, td);
+      }
+      td.addEventListener("mousedown", (e) => { e.preventDefault(); select(td, trIndex, c); });
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  r = j;
+}
+sheet.appendChild(tbody);
+
+// 给竖直合并的 label 补上同一个元素引用（上面已经按 span 填过了）
+function findPos(el) {
+  for (let rr = 0; rr < owner.length; rr++) {
+    for (let cc = 0; cc < (owner[rr] || []).length; cc++) {
+      if (owner[rr][cc] === el) return { r: rr, c: cc };
+    }
+  }
+  return null;
+}
+
+function select(el, rr, cc) {
+  if (active) active.classList.remove("sel");
+  active = el;
+  el.classList.add("sel");
+  active._pos = (rr !== undefined) ? { r: rr, c: cc } : findPos(el);
+  if (namebox && active._pos) namebox.value = addrOf(active._pos.r, active._pos.c);
+  fresh = true;
+  sink.value = "";
+  sink.focus();
+  el.scrollIntoView({ block: "nearest" });
+}
+
+// ---------- 单元格地址框（和 WPS/Excel 左上角那个一样） ----------
+function addrOf(r, c) {
+  let n = c + 1, s = "";
+  while (n > 0) {
+    const m = (n - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s + (r + 1);
+}
+
+namebox.addEventListener("focus", () => namebox.select());
+namebox.addEventListener("mousedown", (e) => e.stopPropagation());
+namebox.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const m = /^([A-Za-z]{1,3})\s*(\d{1,5})$/.exec(namebox.value.trim());
+  if (!m) { sink.focus(); return; }
+  let c = 0;
+  for (const ch of m[1].toUpperCase()) c = c * 26 + (ch.charCodeAt(0) - 64);
+  const r = parseInt(m[2], 10) - 1;
+  const el = owner[r] && owner[r][c - 1];
+  if (el) select(el, r, c - 1);
+  else sink.focus();
+});
+
+function move(dr, dc) {
+  if (!active) return;
+  const p = active._pos || findPos(active);
+  if (!p) return;
+  let rr = p.r, cc = p.c;
+  for (let step = 0; step < 60; step++) {
+    rr += dr; cc += dc;
+    if (rr < 0 || cc < 0 || rr >= owner.length) return;
+    const rowArr = owner[rr] || [];
+    if (cc >= rowArr.length) return;
+    const el = rowArr[cc];
+    if (!el) return;
+    if (el !== active) { select(el, rr, cc); return; }
+  }
+}
+
+sink.addEventListener("input", () => {
+  if (!active) return;
+  const val = sink.value;
+  // 真实表格（WPS / Excel 网页版）粘贴含 Tab 的多列内容时，会按 Tab 拆到
+  // 右侧相邻的格子里。模拟表也照这个行为做，否则测不出"整行一次粘贴"到底
+  // 是不是真的拆列了。
+  if (val.indexOf("\t") >= 0) {
+    const pos = active._pos || findPos(active);
+    if (pos) {
+      const parts = val.split("\t");
+      // 注意：pos.r 是"含表头"的行号，数据源 ROWS 的索引要减 1
+      const dataIdx = active.dataset.row !== undefined ? +active.dataset.row : null;
+      parts.forEach((t, i) => {
+        const cc = pos.c + i;
+        const el = owner[pos.r] && owner[pos.r][cc];
+        if (!el) return;
+        el.textContent = t;
+        const k2 = el.dataset.key;
+        if (k2 !== undefined && dataIdx !== null && ROWS[dataIdx]) {
+          ROWS[dataIdx][k2] = t;
+        }
+      });
+      sink.value = "";
+      fresh = true;
+      return;
+    }
+  }
+  if (fresh) { active.textContent = ""; fresh = false; }
+  active.textContent = val;
+  // 同步回数据源，这样 Ctrl+C 复制到的是最新内容
+  const key = active.dataset.key;
+  if (key !== undefined && active.dataset.row !== undefined) {
+    ROWS[+active.dataset.row][key] = val;
+  }
+});
+
+sink.addEventListener("keydown", (e) => {
+  const map = { ArrowDown: [1, 0], ArrowUp: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1] };
+  if (map[e.key]) { e.preventDefault(); move(map[e.key][0], map[e.key][1]); return; }
+  if (e.key === "Home" && !e.ctrlKey) {     // 本行 A 列（程序靠它定位）
+    e.preventDefault();
+    const p = active && (active._pos || findPos(active));
+    if (p && owner[p.r] && owner[p.r][0]) select(owner[p.r][0], p.r, 0);
+    return;
+  }
+  if (e.ctrlKey && e.key === "Home") {
+    e.preventDefault();
+    if (owner[0] && owner[0][0]) select(owner[0][0], 0, 0);
+    return;
+  }
+  if (e.key === "Enter") { e.preventDefault(); move(1, 0); return; }
+  if (e.key === "Tab") { e.preventDefault(); move(0, 1); return; }
+  if (e.key === "Escape") { e.preventDefault(); sink.blur(); return; }
+});
+
+// ---------- Ctrl+A / Ctrl+C ----------
+document.addEventListener("keydown", (e) => {
+  if (!e.ctrlKey) return;
+  const k = (e.key || "").toLowerCase();
+  if (k === "a") { e.preventDefault(); e.stopPropagation(); }
+  if (k === "c") { e.preventDefault(); e.stopPropagation(); copyTSV(); }
+}, true);
+
+function copyTSV() {
+  const lines = [ORDER.map(k => HEADS[k]).join("\t")];
+  let lastLabel = null;
+  for (const row of ROWS) {
+    const cells = ORDER.map(key => {
+      if (key === "label") {
+        const v = (row.label === lastLabel) ? "" : row.label;   // 合并区域只有第一行有值
+        lastLabel = row.label;
+        return v;
+      }
+      const v = row[key];
+      return (v === undefined || v === null) ? "" : String(v).replace(/[\t\n]/g, " ");
+    });
+    lines.push(cells.join("\t"));
+  }
+  const ta = document.createElement("textarea");
+  ta.value = lines.join("\n");
+  ta.style.cssText = "position:fixed;left:0;top:0;opacity:0;width:2px;height:2px;";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+  ta.remove();
+  return ok;
+}
+</script>
+</body>
+</html>

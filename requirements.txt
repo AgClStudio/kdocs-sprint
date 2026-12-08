@@ -1,0 +1,13 @@
+# 依赖
+pyautogui>=0.9.54
+pyperclip>=1.8
+pillow>=10.0
+winrt-runtime>=2.0
+winrt-Windows.Foundation>=1.0
+winrt-Windows.Globalization>=1.0
+winrt-Windows.Graphics.Imaging>=1.0
+winrt-Windows.Media.Ocr>=1.0
+winrt-Windows.Storage.Streams>=1.0
+
+# 开发
+# python -m unittest discover -s tests -v
